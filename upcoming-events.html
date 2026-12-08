@@ -29,10 +29,19 @@
     <section class="hero-banner">
       <div><span class="hero-eyebrow">Join Our Community</span><h1>Upcoming Events</h1><p>Find out what’s happening with Watered Garden Foundation.</p></div>
     </section>
-    <section style="max-width:760px;margin:0 auto;text-align:center;padding:64px 24px">
-      <h2>Stay tuned</h2>
-      <p>Event details will be posted here as they are announced. Please check back soon.</p>
-      <a class="btn btn-green" href="projects.html">Back to Projects</a>
+    <section class="wgf-events">
+      <h2 class="wgf-section-title">Upcoming</h2>
+      <div id="wgf-upcoming" class="wgf-upcoming"></div>
+
+    <div id="wgf-empty" class="wgf-empty" hidden>
+      <strong>Stay tuned</strong>
+      New events will be posted here as they're announced. Please check back soon.
+    </div>
+
+    <div id="wgf-past-section" class="wgf-past-section" hidden>
+      <h2 class="wgf-section-title">Past events</h2>
+      <ul id="wgf-past" class="wgf-past"></ul>
+    </div>
     </section>
   </main>
 
@@ -101,6 +110,99 @@
     if(e.key==='ArrowLeft')lightboxNav(-1);
   });
   function toggleFaq(el){el.parentElement.classList.toggle('open')}
+
+
+const EVENTS = [
+  {
+    title: 'Woodward Park Winter Wonderland',
+    start: '2026-12-17T17:00:00-05:00',
+    end: '2026-12-17T19:00:00-05:00',
+    location: '5147 Karl Rd, Columbus, OH 43229',
+    summary:
+      'A free holiday evening for the whole family: food, music, photos with Santa, prizes, giveaways and local resource vendors.',
+    note: 'Need a Christmas gift for your child? Call or text (614) 284-9002 or email us to register.',
+    partner: 'Woodward Community Center',
+    flyer: 'images/winter-wonderland-2026.png',
+    flyerAlt: 'Woodward Park Winter Wonderland flyer',
+    registerUrl: 'mailto:info@wateredgardenfoundation.com?subject=Winter%20Wonderland%20gift%20registration',
+    registerLabel: 'Register for a gift',
+    galleryUrl: '', // after the event, link photos here, e.g. 'gallery.html#winter-wonderland'
+  },
+
+  // Example of a past event (delete or replace with a real one):
+  // {
+  //   title: 'Back-to-School Supply Drive',
+  //   start: '2026-08-15T10:00:00-04:00',
+  //   end:   '2026-08-15T13:00:00-04:00',
+  //   location: '2975 Morse Rd, Columbus, OH 43231',
+  //   summary: 'Free backpacks and school supplies for local students.',
+  //   galleryUrl: 'gallery.html',
+  // },
+];
+
+(function () {
+  const TZ = 'America/New_York';
+  const now = new Date();
+
+  const esc = (s) =>
+    String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const fmtDay = (d) =>
+    new Date(d).toLocaleDateString('en-US', { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const fmtShort = (d) =>
+    new Date(d).toLocaleDateString('en-US', { timeZone: TZ, month: 'short', day: 'numeric', year: 'numeric' });
+  const fmtTime = (d) => new Date(d).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+
+  const upcoming = EVENTS.filter((e) => new Date(e.end) >= now).sort((a, b) => new Date(a.start) - new Date(b.start));
+  const past = EVENTS.filter((e) => new Date(e.end) < now).sort((a, b) => new Date(b.start) - new Date(a.start));
+
+  const upcomingEl = document.getElementById('wgf-upcoming');
+  const pastEl = document.getElementById('wgf-past');
+  const emptyEl = document.getElementById('wgf-empty');
+  const pastSection = document.getElementById('wgf-past-section');
+
+  upcomingEl.innerHTML = upcoming
+    .map(
+      (e) => `
+    <article class="wgf-card">
+      ${
+        e.flyer
+          ? `<a class="wgf-flyer" href="${esc(e.flyer)}" target="_blank" rel="noopener">
+               <img src="${esc(e.flyer)}" alt="${esc(e.flyerAlt || e.title + ' flyer')}" loading="lazy">
+             </a>`
+          : ''
+      }
+      <div class="wgf-body">
+        <p class="wgf-eyebrow">${fmtDay(e.start)}</p>
+        <h3 class="wgf-title">${esc(e.title)}</h3>
+        <p class="wgf-meta">${fmtTime(e.start)} – ${fmtTime(e.end)}<br>${esc(e.location)}</p>
+        <p class="wgf-summary">${esc(e.summary)}</p>
+        ${e.note ? `<p class="wgf-note">${esc(e.note)}</p>` : ''}
+        ${e.partner ? `<p class="wgf-partner">In partnership with ${esc(e.partner)}</p>` : ''}
+        <div class="wgf-actions">
+          ${e.registerUrl ? `<a class="wgf-btn" href="${esc(e.registerUrl)}">${esc(e.registerLabel || 'Register')}</a>` : ''}
+          ${e.flyer ? `<a class="wgf-btn wgf-btn-outline" href="${esc(e.flyer)}" download>Download flyer</a>` : ''}
+        </div>
+      </div>
+    </article>`
+    )
+    .join('');
+
+  emptyEl.hidden = upcoming.length > 0;
+
+  pastEl.innerHTML = past
+    .map(
+      (e) => `
+    <li class="wgf-past-item">
+      <span class="wgf-past-date">${fmtShort(e.start)}</span>
+      <span class="wgf-past-title">${esc(e.title)}</span>
+      ${e.galleryUrl ? `<a class="wgf-past-link" href="${esc(e.galleryUrl)}">View photos →</a>` : ''}
+    </li>`
+    )
+    .join('');
+
+  pastSection.hidden = past.length === 0;
+})();
+
 </script>
 </body>
 </html>
